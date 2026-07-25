@@ -1,0 +1,138 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  CITIZEN
+  VOLUNTEER
+  HOSPITAL
+  NGO
+  GOVERNMENT
+  SUPERADMIN
+}
+
+enum SOSPriority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum SOSStatus {
+  PENDING
+  DISPATCHED
+  RESCUED
+  RESOLVED
+  CANCELLED
+}
+
+enum SOSType {
+  MEDICAL
+  TRAPPED
+  FLOOD
+  FIRE
+  FOOD_WATER
+  OTHER
+}
+
+model User {
+  id                    String      @id @default(uuid())
+  email                 String      @unique
+  passwordHash          String
+  name                  String
+  phone                 String
+  role                  Role        @default(CITIZEN)
+  bloodType             String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  medicalConditions     String[]
+  allergies             String[]
+  lat                   Float?
+  lng                   Float?
+  address               String?
+  mfaEnabled            Boolean     @default(false)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  
+  sosRequests           SOSRequest[] @relation("UserSOS")
+  assignedRescues       SOSRequest[] @relation("VolunteerSOS")
+  auditLogs             AuditLog[]
+}
+
+model SOSRequest {
+  id                    String      @id @default(uuid())
+  userId                String
+  user                  User        @relation("UserSOS", fields: [userId], references: [id])
+  type                  SOSType
+  priority              SOSPriority @default(HIGH)
+  status                SOSStatus   @default(PENDING)
+  details               String
+  peopleCount           Int         @default(1)
+  lat                   Float
+  lng                   Float
+  address               String
+  assignedVolunteerId   String?
+  assignedVolunteer     User?       @relation("VolunteerSOS", fields: [assignedVolunteerId], references: [id])
+  mediaUrl              String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@index([lat, lng])
+  @@index([status])
+}
+
+model Hospital {
+  id                   String   @id @default(uuid())
+  name                 String
+  address              String
+  phone                String
+  lat                  Float
+  lng                  Float
+  totalBeds            Int
+  availableBeds        Int
+  icuBeds              Int
+  availableIcuBeds     Int
+  bloodInventoryJson   Json
+  ambulancesAvailable  Int
+  doctorsOnDuty        Int
+  updatedAt            DateTime @updatedAt
+}
+
+model Shelter {
+  id                   String   @id @default(uuid())
+  name                 String
+  address              String
+  contactPerson        String
+  phone                String
+  lat                  Float
+  lng                  Float
+  totalCapacity        Int
+  currentOccupancy     Int
+  suppliesJson         Json
+  isOpen               Boolean  @default(true)
+  updatedAt            DateTime @updatedAt
+}
+
+model EmergencyAlert {
+  id                   String   @id @default(uuid())
+  title                String
+  message              String
+  severity             String
+  affectedRegion       String
+  issuer               String
+  createdAt            DateTime @default(now())
+}
+
+model AuditLog {
+  id                   String   @id @default(uuid())
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id])
+  action               String
+  ipAddress            String
+  timestamp            DateTime @default(now())
+}

@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: resqlink-frontend-service
+  namespace: resqlink-prod
+spec:
+  type: ClusterIP
+  selector:
+    app: resqlink-frontend
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: resqlink-backend-service
+  namespace: resqlink-prod
+spec:
+  type: ClusterIP
+  selector:
+    app: resqlink-backend
+  ports:
+    - port: 8080
+      targetPort: 8080

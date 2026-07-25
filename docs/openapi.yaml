@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: ResQLink Emergency Management API
+  description: Life-critical RESTful API for Smart Disaster Response, Citizen SOS Dispatch, and Multi-Agency Operations.
+  version: 1.0.0
+servers:
+  - url: https://api.resqlink.gov.in/api/v1
+    description: Production API Gateway
+  - url: http://localhost:3000/api/v1
+    description: Local Development Environment
+
+paths:
+  /auth/register:
+    post:
+      summary: Register new user (Citizen, Volunteer, Hospital Staff)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, password, phone, role]
+              properties:
+                fullName: { type: string, example: "Lokesh Sharma" }
+                email: { type: string, example: "lokesh@resqlink.gov.in" }
+                password: { type: string, example: "SecurePass#2026" }
+                phone: { type: string, example: "+919876543210" }
+                role: { type: string, enum: [CITIZEN, VOLUNTEER, HOSPITAL, NGO, GOVERNMENT_ADMIN] }
+      responses:
+        '201':
+          description: User created successfully. Returns JWT Tokens.
+
+  /auth/login:
+    post:
+      summary: Authenticate user & receive access/refresh tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: JWT Access and Refresh Tokens
+
+  /sos:
+    post:
+      summary: Trigger Emergency SOS Rescue Signal
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [disasterType, latitude, longitude]
+              properties:
+                disasterType: { type: string, example: "FLOOD" }
+                priority: { type: string, example: "P1_CRITICAL" }
+                latitude: { type: number, example: 28.6139 }
+                longitude: { type: number, example: 77.2090 }
+                description: { type: string, example: "4 people trapped on roof" }
+                peopleTrapped: { type: integer, example: 4 }
+      responses:
+        '201':
+          description: SOS Signal Broadcasted. Rescue unit assigned.
+
+    get:
+      summary: List all active SOS incidents (RBAC filtered)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: priority
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: List of SOS Requests
+
+  /shelters:
+    get:
+      summary: Get all open relief shelters with real-time capacity
+      responses:
+        '200':
+          description: Array of Relief Shelters
+
+  /hospitals:
+    get:
+      summary: Get emergency hospitals with live bed & blood inventory
+      responses:
+        '200':
+          description: Array of Emergency Hospitals
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

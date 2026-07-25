@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes marquee {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+.animate-marquee {
+  display: inline-block;
+  animation: marquee 25s linear infinite;
+}
+
+/* Ensure Leaflet container renders cleanly */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  border-radius: 1rem;
+}
+
+/* Accessibility Focus Ring */
+*:focus-visible {
+  outline: 3px solid #EF4444 !important;
+  outline-offset: 2px !important;
+}
+
+/* High Contrast Mode CSS Overrides */
+html.dark {
+  background-color: #000000 !important;
+  color: #FACC15 !important;
+}
+
+html.dark body {
+  background-color: #000000 !important;
+}

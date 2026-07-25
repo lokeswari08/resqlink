@@ -1,0 +1,185 @@
+// ResQLink Enterprise Database Schema
+// PostgreSQL + PostGIS Extensions
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+enum Role {
+  CITIZEN
+  VOLUNTEER
+  HOSPITAL
+  NGO
+  GOVERNMENT_ADMIN
+  SUPER_ADMIN
+}
+
+enum PriorityLevel {
+  P1_CRITICAL
+  P2_HIGH
+  P3_MEDIUM
+  P4_LOW
+}
+
+enum IncidentStatus {
+  PENDING
+  DISPATCHED
+  IN_PROGRESS
+  RESOLVED
+  CANCELLED
+}
+
+enum DisasterType {
+  FLOOD
+  EARTHQUAKE
+  WILDFIRE
+  CYCLONE
+  BUILDING_COLLAPSE
+  MEDICAL_EMERGENCY
+  ROAD_ACCIDENT
+}
+
+enum ShelterStatus {
+  OPEN
+  FULL
+  CLOSED
+}
+
+enum HospitalStatus {
+  NORMAL
+  CRITICAL_CAPACITY
+  FULL
+}
+
+model User {
+  id                String       @id @default(uuid())
+  email             String       @unique
+  passwordHash      String
+  fullName          String
+  phone             String       @unique
+  role              Role         @default(CITIZEN)
+  bloodGroup        String?
+  medicalConditions String[]
+  verified          Boolean      @default(false)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  sosRequests       SOSRequest[] @relation("CitizenSOS")
+  volunteers        Volunteer?
+  chatMessages      ChatMessage[]
+  auditLogs         AuditLog[]
+
+  @@index([role])
+  @@index([phone])
+}
+
+model SOSRequest {
+  id                     String         @id @default(uuid())
+  citizenId              String
+  citizen                User           @relation("CitizenSOS", fields: [citizenId], references: [id])
+  disasterType           DisasterType
+  priority               PriorityLevel  @default(P1_CRITICAL)
+  status                 IncidentStatus @default(PENDING)
+  latitude               Float
+  longitude              Float
+  address                String
+  description            String
+  peopleTrapped          Int            @default(1)
+  medicalAssistance      Boolean        @default(true)
+  images                 String[]
+  assignedVolunteerId    String?
+  assignedVolunteer      Volunteer?     @relation(fields: [assignedVolunteerId], references: [id])
+  assignedVehicleNumber  String?
+  etaMinutes             Int?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  @@index([status])
+  @@index([priority])
+  @@index([latitude, longitude])
+}
+
+model Shelter {
+  id               String        @id @default(uuid())
+  name             String
+  address          String
+  latitude         Float
+  longitude        Float
+  capacityTotal    Int
+  capacityOccupied Int           @default(0)
+  contactPerson    String
+  contactPhone     String
+  facilities       String[]
+  status           ShelterStatus @default(OPEN)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([latitude, longitude])
+}
+
+model Hospital {
+  id                  String         @id @default(uuid())
+  name                String
+  address             String
+  latitude            Float
+  longitude           Float
+  totalBeds           Int
+  availableBeds       Int
+  icuAvailable        Int
+  bloodInventory      Json           // Map of blood types to units available
+  ambulancesAvailable Int            @default(0)
+  emergencyPhone      String
+  doctorsOnDuty       Int            @default(0)
+  status              HospitalStatus @default(NORMAL)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@index([latitude, longitude])
+}
+
+model Volunteer {
+  id               String       @id @default(uuid())
+  userId           String       @unique
+  user             User         @relation(fields: [userId], references: [id])
+  skills           String[]
+  equipment        String[]
+  latitude         Float
+  longitude        Float
+  isAvailable      Boolean      @default(true)
+  completedRescues Int          @default(0)
+  rating           Float        @default(5.0)
+
+  assignedSOS      SOSRequest[]
+
+  @@index([isAvailable])
+  @@index([latitude, longitude])
+}
+
+model ChatMessage {
+  id               String       @id @default(uuid())
+  senderId         String
+  sender           User         @relation(fields: [senderId], references: [id])
+  channelId        String
+  message          String
+  isEmergencyAlert Boolean      @default(false)
+  createdAt        DateTime     @default(now())
+
+  @@index([channelId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  resource  String
+  ipAddress String
+  timestamp DateTime @default(now())
+}

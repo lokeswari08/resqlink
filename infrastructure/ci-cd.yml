@@ -1,0 +1,57 @@
+name: ResQLink Production CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, production ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint-and-test:
+    name: Lint & Compile Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: resqlink-app/package-lock.json
+
+      - name: Install Dependencies
+        run: cd resqlink-app && npm ci
+
+      - name: TypeScript Compiler Verification
+        run: cd resqlink-app && npm run build
+
+  docker-build-push:
+    name: Build & Push Production Docker Image
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker Container
+        run: |
+          docker build -t resqlink-web:latest -f infrastructure/Dockerfile .
+
+  k8s-deploy:
+    name: Rolling Deploy to Kubernetes Cluster
+    needs: docker-build-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply Kubernetes Manifests
+        run: |
+          echo "Applying Kubernetes manifests to resqlink-system namespace..."

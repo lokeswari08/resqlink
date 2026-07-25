@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: resqlink-frontend-deployment
+  namespace: resqlink-prod
+  labels:
+    app: resqlink-frontend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: resqlink-frontend
+  template:
+    metadata:
+      labels:
+        app: resqlink-frontend
+    spec:
+      containers:
+      - name: resqlink-frontend
+        image: registry.resqlink.gov/resqlink-frontend:latest
+        ports:
+        - containerPort: 80
+        resources:
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 3
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: resqlink-backend-deployment
+  namespace: resqlink-prod
+  labels:
+    app: resqlink-backend
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: resqlink-backend
+  template:
+    metadata:
+      labels:
+        app: resqlink-backend
+    spec:
+      containers:
+      - name: resqlink-backend
+        image: registry.resqlink.gov/resqlink-backend:latest
+        ports:
+        - containerPort: 8080
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-secrets
+              key: database-url
